@@ -1,0 +1,955 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>مو-ديجيتال | الوساطة الرقمية الآمنة</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+
+    <!-- Firebase SDKs (v8 compat for single file simplicity) -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-storage.js"></script>
+
+    <style>
+        :root {
+            --primary-blue: #0066FF; --primary-hover: #0052CC; --dark-blue: #002255;
+            --light-blue: #E5F0FF; --white: #FFFFFF; --bg-gray: #F4F7FA;
+            --text-dark: #0F172A; --text-gray: #64748B; --border-color: #E2E8F0;
+            --success: #10B981; --warning: #F59E0B; --danger: #EF4444; --whatsapp: #25D366;
+            --shadow-sm: 0 1px 3px rgba(0,0,0,0.1); --shadow-md: 0 4px 6px -1px rgba(0,0,0,0.1); --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.1);
+        }
+
+        html, body { margin: 0; padding: 0; width: 100%; overflow-x: hidden; background-color: var(--bg-gray); color: var(--text-dark); font-family: 'Tajawal', sans-serif; -webkit-tap-highlight-color: transparent; }
+        * { box-sizing: border-box; } a { text-decoration: none; color: inherit; }
+
+        .page { display: none; min-height: 100vh; padding-bottom: 80px; width: 100%; }
+        .page.active { display: block; animation: fadeIn 0.4s ease-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(15px); } to { opacity: 1; transform: translateY(0); } }
+
+        .navbar { background-color: var(--white); box-shadow: 0 -4px 20px rgba(0,0,0,0.04); position: fixed; z-index: 1000; transition: 0.3s; }
+        .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; color: var(--text-gray); transition: 0.3s; cursor: pointer; padding: 10px; position: relative; }
+        .nav-item i { font-size: 26px; margin-bottom: 4px; transition: 0.3s; }
+        .nav-item.active { color: var(--primary-blue); } .nav-item.active i { transform: translateY(-3px); }
+        .badge { position: absolute; top: 5px; right: 15px; background: var(--danger); color: white; font-size: 10px; font-weight: bold; padding: 2px 6px; border-radius: 10px; display: none; }
+
+        @media (max-width: 768px) { .navbar { bottom: 0; left: 0; width: 100%; display: flex; justify-content: space-around; padding: 8px 0; border-top: 1px solid var(--border-color); } .nav-item span { font-size: 11px; font-weight: 600; } }
+        @media (min-width: 769px) { .navbar { top: 0; left: 0; width: 100%; height: 70px; display: flex; justify-content: center; gap: 50px; } .nav-item { flex-direction: row; gap: 10px; } .nav-item span { font-size: 16px; font-weight: 600; } .page { padding-top: 90px; padding-bottom: 0; max-width: 1200px; margin: 0 auto; } .badge { top: 15px; right: -5px; } }
+
+        .header { padding: 15px 20px; background: var(--white); display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 90; box-shadow: var(--shadow-sm); }
+        .brand { font-size: 24px; font-weight: 900; color: var(--primary-blue); display: flex; align-items: center; gap: 8px; letter-spacing: -0.5px; }
+        .header-icon { font-size: 26px; color: var(--text-dark); cursor: pointer; transition: 0.2s; }
+
+        #login { background: linear-gradient(135deg, #0066FF 0%, #001133 100%); position: relative; overflow: hidden; }
+        .bg-shape-1 { position: absolute; top: -100px; right: -100px; width: 300px; height: 300px; background: rgba(255,255,255,0.1); border-radius: 50%; filter: blur(40px); }
+        .bg-shape-2 { position: absolute; bottom: -50px; left: -50px; width: 250px; height: 250px; background: rgba(0, 102, 255, 0.4); border-radius: 50%; filter: blur(50px); }
+        .login-container { position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; text-align: center; width: 100%; }
+        .login-box { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(20px); padding: 40px 30px; border-radius: 30px; box-shadow: 0 20px 40px rgba(0,0,0,0.2); width: 100%; max-width: 400px; border: 1px solid rgba(255,255,255,0.5); }
+        .login-logo i { font-size: 70px; color: var(--primary-blue); margin-bottom: 15px; }
+        .login-title { font-size: 28px; font-weight: 900; color: var(--text-dark); margin-bottom: 5px; }
+        .btn-google { background-color: var(--white); border: 2px solid var(--border-color); padding: 16px; border-radius: 16px; width: 100%; font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center; gap: 12px; cursor: pointer; transition: 0.3s; color: var(--text-dark); margin-top: 20px; box-shadow: var(--shadow-sm); }
+        .legal-links { margin-top: 30px; font-size: 13px; color: var(--text-gray); display: flex; justify-content: center; gap: 15px; font-weight: 600; }
+        .legal-links a { color: var(--primary-blue); }
+
+        .search-trigger { background: var(--bg-gray); border: 1px solid var(--border-color); padding: 10px 15px; border-radius: 20px; display: flex; align-items: center; gap: 10px; color: var(--text-gray); cursor: pointer; flex-grow: 1; margin: 0 15px; transition: 0.3s; }
+        .categories-wrapper { background: var(--white); padding: 15px 20px; overflow-x: auto; white-space: nowrap; -ms-overflow-style: none; scrollbar-width: none; border-bottom: 1px solid var(--border-color); }
+        .category-chip { display: inline-flex; align-items: center; gap: 8px; background: var(--bg-gray); color: var(--text-gray); padding: 10px 20px; border-radius: 24px; margin-left: 10px; font-size: 14px; font-weight: 700; cursor: pointer; transition: 0.3s; border: 1px solid transparent; }
+        .category-chip.active { background: var(--primary-blue); color: var(--white); box-shadow: 0 4px 10px rgba(0,102,255,0.3); }
+
+        .posts-grid { padding: 20px; display: grid; gap: 20px; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); }
+        .post-card { background: var(--white); border-radius: 20px; overflow: hidden; border: 1px solid var(--border-color); cursor: pointer; transition: 0.3s; display: flex; flex-direction: column; box-shadow: var(--shadow-sm); position: relative;}
+        .post-card:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: var(--primary-blue); }
+        .post-image { width: 100%; height: 160px; background-color: var(--light-blue); display: flex; align-items: center; justify-content: center; color: var(--primary-blue); font-size: 40px; object-fit: cover; }
+        .post-content { padding: 15px; flex-grow: 1; display: flex; flex-direction: column; justify-content: space-between; }
+        .post-title { font-size: 15px; font-weight: 800; margin-bottom: 8px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; line-height: 1.4; }
+        .post-price { color: var(--primary-blue); font-size: 20px; font-weight: 900; }
+        .swap-badge { position: absolute; top: 10px; right: 10px; background: var(--whatsapp); color: white; padding: 5px 10px; border-radius: 12px; font-size: 12px; font-weight: 800; display: flex; align-items: center; gap: 5px; z-index: 5; box-shadow: var(--shadow-sm);}
+
+        .image-gallery { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; -ms-overflow-style: none; scrollbar-width: none; background: #000; height: 300px; position: relative; }
+        .image-gallery::-webkit-scrollbar { display: none; }
+        .image-gallery img, .image-gallery .placeholder-img { flex: 0 0 100%; scroll-snap-align: center; object-fit: contain; width: 100%; height: 100%; background: var(--light-blue); display: flex; align-items: center; justify-content: center; font-size: 80px; color: var(--primary-blue); }
+        .details-body { padding: 25px 20px; background: var(--white); border-radius: 30px 30px 0 0; margin-top: -30px; position: relative; min-height: 50vh; z-index: 10; box-shadow: 0 -5px 20px rgba(0,0,0,0.1); }
+        .details-title { font-size: 22px; font-weight: 900; margin-bottom: 10px; line-height: 1.4; }
+        .details-price { font-size: 26px; font-weight: 900; color: var(--primary-blue); margin-bottom: 20px; }
+        .details-seller { display: flex; align-items: center; justify-content: space-between; padding: 15px; background: var(--bg-gray); border-radius: 16px; margin-bottom: 20px; cursor: pointer; border: 1px solid var(--border-color); }
+        .profile-pic { width: 50px; height: 50px; border-radius: 50%; object-fit: cover; background: var(--light-blue); display: flex; align-items: center; justify-content: center; font-size: 24px; color: var(--primary-blue); flex-shrink: 0;}
+        .specs-list { list-style: none; margin-bottom: 20px; background: var(--bg-gray); padding: 15px; border-radius: 16px; }
+        .specs-list li { display: flex; justify-content: space-between; padding: 10px 0; border-bottom: 1px dashed var(--border-color); font-size: 15px; }
+        .defects-box { background: #FEF2F2; border: 1px solid #FECACA; padding: 15px; border-radius: 16px; margin-bottom: 20px; }
+        .btn-buy { background: var(--primary-blue); color: var(--white); width: 100%; padding: 18px; border: none; border-radius: 16px; font-size: 18px; font-weight: 900; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 10px; transition: 0.2s; box-shadow: 0 10px 20px rgba(0,102,255,0.2); }
+
+        .toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 9999; display: flex; flex-direction: column; gap: 10px; width: 90%; max-width: 400px; pointer-events: none; }
+        .toast { background: var(--white); color: var(--text-dark); padding: 16px 20px; border-radius: 16px; box-shadow: 0 10px 30px rgba(0,0,0,0.15); display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 15px; opacity: 0; transform: translateY(-20px); transition: 0.4s cubic-bezier(0.68, -0.55, 0.265, 1.55); border-right: 5px solid; }
+        .toast.show { opacity: 1; transform: translateY(0); }
+        .toast.success { border-right-color: var(--success); } .toast.success i { color: var(--success); }
+        .toast.error { border-right-color: var(--danger); } .toast.error i { color: var(--danger); }
+        .toast.info { border-right-color: var(--primary-blue); } .toast.info i { color: var(--primary-blue); }
+
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.6); backdrop-filter: blur(5px); z-index: 2000; display: none; align-items: center; justify-content: center; opacity: 0; transition: 0.3s; }
+        .modal-overlay.active { display: flex; opacity: 1; }
+        .modal-box { background: var(--white); width: 90%; max-width: 400px; border-radius: 24px; padding: 25px; box-shadow: 0 25px 50px rgba(0,0,0,0.2); transform: scale(0.9); transition: 0.3s; max-height: 90vh; overflow-y: auto;}
+        .modal-overlay.active .modal-box { transform: scale(1); }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        .modal-title { font-size: 20px; font-weight: 900; }
+        .close-modal { font-size: 24px; cursor: pointer; color: var(--text-gray); }
+        .modal-actions { display: flex; gap: 10px; margin-top: 20px; }
+        .btn-modal { flex: 1; padding: 14px; border-radius: 12px; border: none; font-weight: 800; font-size: 16px; cursor: pointer; transition: 0.2s; }
+        .btn-confirm { background: var(--primary-blue); color: var(--white); }
+        .btn-cancel { background: var(--bg-gray); color: var(--text-dark); }
+
+        .wallet-card { background: linear-gradient(135deg, var(--dark-blue), var(--primary-blue)); color: white; padding: 25px; border-radius: 20px; margin: 20px; box-shadow: 0 15px 30px rgba(0,102,255,0.3); position: relative; overflow: hidden; }
+        .wallet-card::after { content: ''; position: absolute; top: -50%; right: -50%; width: 200px; height: 200px; background: rgba(255,255,255,0.1); border-radius: 50%; }
+        .wallet-balance { font-size: 36px; font-weight: 900; margin-bottom: 20px; }
+        .wallet-actions { display: flex; gap: 10px; position: relative; z-index: 2; }
+        .btn-deposit { flex:1; background: var(--white); color: var(--primary-blue); border: none; padding: 12px 10px; border-radius: 12px; font-weight: 800; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+        .btn-withdraw { flex:1; background: rgba(255,255,255,0.2); color: var(--white); border: 1px solid rgba(255,255,255,0.4); padding: 12px 10px; border-radius: 12px; font-weight: 800; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; justify-content: center; gap: 5px; }
+        .verification-badge-banner { background: linear-gradient(135deg, #FEF3C7, #FDE68A); padding: 15px; margin: 20px; border-radius: 16px; display: flex; align-items: center; gap: 15px; box-shadow: var(--shadow-sm); text-align: right;}
+
+        .chat-container { display: flex; flex-direction: column; height: calc(100vh - 70px); background: #EFEAE2; position: relative; }
+        .escrow-status-bar { position: absolute; top: 0; left: 0; width: 100%; background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); padding: 10px 15px; display: flex; flex-direction: column; border-bottom: 1px solid var(--border-color); z-index: 10; box-shadow: var(--shadow-sm); }
+        .escrow-top-row { display: flex; justify-content: space-between; align-items: center; width: 100%; margin-bottom: 5px; }
+        .escrow-timer { font-size: 12px; color: var(--danger); font-weight: 900; display: flex; align-items: center; gap: 4px; }
+        .escrow-text { font-size: 13px; font-weight: 800; color: var(--warning); display: flex; align-items: center; gap: 5px; }
+        .escrow-actions { display: flex; gap: 10px; width: 100%; }
+        .btn-action { flex: 1; padding: 10px; border-radius: 8px; font-size: 13px; font-weight: 900; cursor: pointer; border: none; color: white; display: flex; align-items: center; justify-content: center; gap: 5px; background: var(--success); }
+        
+        .chat-messages { flex-grow: 1; padding: 20px; overflow-y: auto; display: flex; flex-direction: column; gap: 15px; padding-top: 100px; }
+        .msg-system { background: #FEF3C7; color: #92400E; padding: 15px; border-radius: 12px; text-align: center; font-size: 13px; font-weight: 800; margin: 10px 0; border: 1px solid #FCD34D; box-shadow: var(--shadow-sm); width: 90%; align-self: center; }
+        .msg-wrapper { display: flex; gap: 10px; max-width: 85%; align-items: flex-end; }
+        .msg-wrapper.theirs { align-self: flex-start; }
+        .msg-wrapper.mine { align-self: flex-end; flex-direction: row-reverse; }
+        .chat-avatar { width: 32px; height: 32px; border-radius: 50%; object-fit: cover; background: var(--light-blue); flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 16px; color: var(--primary-blue); border: 1px solid var(--border-color); }
+        .msg-bubble { padding: 12px 16px; border-radius: 18px; font-size: 15px; line-height: 1.5; position: relative; word-wrap: break-word; font-weight: 600; box-shadow: var(--shadow-sm); }
+        .msg-bubble img { max-width: 100%; border-radius: 8px; margin-top: 5px; }
+        .theirs .msg-bubble { background: var(--white); color: var(--text-dark); border-bottom-right-radius: 4px; }
+        .mine .msg-bubble { background: var(--primary-blue); color: var(--white); border-bottom-left-radius: 4px; }
+        .chat-input-area { padding: 10px 15px; background: var(--white); display: flex; align-items: center; gap: 10px; padding-bottom: max(10px, env(safe-area-inset-bottom)); border-top: 1px solid var(--border-color); }
+        .chat-input-box { flex-grow: 1; display: flex; align-items: center; background: var(--bg-gray); border-radius: 24px; padding: 5px 15px; border: 1px solid var(--border-color); }
+        .chat-input-box input { flex-grow: 1; border: none; background: transparent; outline: none; padding: 10px 0; font-size: 15px; }
+        .send-btn { background: var(--primary-blue); color: var(--white); border: none; width: 45px; height: 45px; border-radius: 50%; display: flex; align-items: center; justify-content: center; cursor: pointer; font-size: 20px; transition: 0.2s; }
+
+        .form-container { padding: 25px 20px; background: var(--white); }
+        .form-group { margin-bottom: 20px; }
+        .form-group label { display: block; font-weight: 800; margin-bottom: 8px; font-size: 14px; }
+        .form-control { width: 100%; padding: 16px; border: 1px solid var(--border-color); border-radius: 16px; font-size: 15px; background: var(--bg-gray); outline: none; transition: 0.3s; font-weight: 600; }
+        .form-control:focus { border-color: var(--primary-blue); background: var(--white); box-shadow: 0 0 0 4px var(--light-blue); }
+        .upload-area { border: 2px dashed var(--primary-blue); background: var(--light-blue); padding: 20px; text-align: center; border-radius: 16px; cursor: pointer; margin-bottom: 10px; color: var(--primary-blue); font-weight: 800; }
+        .image-preview-container { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 5px; }
+        .img-preview-box { position: relative; width: 80px; height: 80px; flex-shrink: 0; }
+        .img-preview-box img { width: 100%; height: 100%; border-radius: 12px; object-fit: cover; border: 1px solid var(--border-color); }
+        .remove-img { position: absolute; top: -5px; right: -5px; background: var(--danger); color: white; width: 22px; height: 22px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 12px; cursor: pointer; }
+        
+        .radio-group { display: flex; gap: 10px; }
+        .radio-btn { flex: 1; padding: 12px; text-align: center; border: 1px solid var(--border-color); border-radius: 12px; cursor: pointer; font-weight: 800; transition: 0.2s; background: var(--bg-gray); }
+        .radio-btn.active { background: var(--primary-blue); color: var(--white); border-color: var(--primary-blue); }
+        .radio-btn.swap.active { background: var(--whatsapp); border-color: var(--whatsapp); color: white; }
+
+        .notif-item { padding: 15px 20px; border-bottom: 1px solid var(--border-color); display: flex; gap: 15px; cursor: pointer; transition: 0.2s; }
+        .notif-icon { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: white; flex-shrink: 0; font-size: 20px; }
+
+        .mediator-card { background: var(--white); padding: 15px; border-radius: 16px; margin: 0 20px 15px 20px; display: flex; align-items: center; justify-content: space-between; box-shadow: var(--shadow-sm); border: 1px solid var(--border-color); }
+        .mediator-info { display: flex; align-items: center; gap: 12px; }
+        .mediator-avatar { width: 45px; height: 45px; border-radius: 50%; background: var(--light-blue); color: var(--primary-blue); display: flex; align-items: center; justify-content: center; font-size: 24px; }
+        .mediator-btn { background: var(--whatsapp); color: white; width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; box-shadow: 0 4px 10px rgba(37, 211, 102, 0.3); }
+
+        .legal-page { padding: 30px 20px; background: var(--white); line-height: 1.8; }
+        .legal-page h2 { color: var(--primary-blue); margin-bottom: 25px; font-weight: 900; }
+        .legal-page p, .legal-page ul { color: var(--text-gray); font-size: 15px; margin-bottom: 15px; font-weight: 600; padding-right: 15px;}
+        .highlight-rule { background: #FEF2F2; color: var(--danger); padding: 15px; border-radius: 12px; border: 1px solid #FECACA; font-weight: 800; margin-bottom: 15px;}
+
+        .search-list { background: var(--white); border-radius: 16px; margin: 0 20px; box-shadow: var(--shadow-sm); overflow:hidden;}
+        .search-list-item { display: flex; align-items: center; gap: 15px; padding: 15px; border-bottom: 1px solid var(--border-color); cursor: pointer; font-weight: 700;}
+
+        .profile-edit-controls { display: flex; justify-content: center; gap: 10px; margin-top: 15px; }
+        .btn-outline { background: transparent; border: 1px solid var(--border-color); padding: 8px 15px; border-radius: 20px; font-weight: 800; font-size: 13px; cursor: pointer; display: flex; align-items: center; gap: 5px; color: var(--text-dark); }
+        .btn-logout { margin-top:20px; background:#FEF2F2; color:var(--danger); border:1px solid #FECACA; padding:12px; width:100%; border-radius:12px; font-weight:800; cursor:pointer; display:flex; align-items:center; justify-content:center; gap:8px; }
+
+    </style>
+</head>
+<body>
+
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Navbar -->
+    <nav class="navbar" id="mainNavbar" style="display: none;">
+        <a href="#home" class="nav-item active" data-target="home"><i class="ph-fill ph-house"></i><span>الرئيسية</span></a>
+        <a href="#add" class="nav-item" data-target="add"><i class="ph-fill ph-plus-circle" style="color: var(--primary-blue); font-size: 32px;"></i><span>نشر</span></a>
+        <a href="#notifications" class="nav-item" data-target="notifications"><i class="ph-fill ph-bell"></i><span>إشعارات</span><div class="badge" id="notifBadge">0</div></a>
+        <a href="#profile" class="nav-item" data-target="profile"><i class="ph-fill ph-user"></i><span>حسابي</span></a>
+    </nav>
+
+    <!-- 1. Login Page -->
+    <div id="login" class="page">
+        <div class="bg-shape-1"></div><div class="bg-shape-2"></div>
+        <div class="login-container">
+            <div class="login-box">
+                <div class="login-logo"><i class="ph-fill ph-shield-check"></i></div>
+                <h1 class="login-title">مو-ديجيتال</h1>
+                <p style="color:var(--text-gray); margin-bottom:30px; font-weight:700; font-size:15px;">الوساطة الآمنة لبيع وشراء كل شيء رقمي</p>
+                <button class="btn-google" onclick="login()"><img src="https://www.svgrepo.com/show/475656/google-color.svg" alt="Google" style="width:24px;"> تسجيل الدخول بجوجل</button>
+                <div class="legal-links"><a href="#terms">شروط الاستخدام</a><span>•</span><a href="#privacy">سياسة الخصوصية</a></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. Home Page -->
+    <div id="home" class="page">
+        <div class="header">
+            <div class="brand"><i class="ph-fill ph-shopping-bag-open"></i> مو-ديجيتال</div>
+            <div style="display:flex; gap:10px; align-items:center;">
+                <i class="ph-fill ph-handshake header-icon" style="color:var(--primary-blue);" onclick="window.location.hash='#mediators'" title="الوسطاء المعتمدين"></i>
+                <div class="search-trigger" onclick="window.location.hash='#search'" style="margin:0;"><i class="ph ph-magnifying-glass"></i><span style="font-size:13px;">ابحث...</span></div>
+            </div>
+        </div>
+        <div class="categories-wrapper" id="categoriesContainer"></div>
+        <div class="posts-grid" id="homePostsGrid"></div>
+    </div>
+
+    <!-- 3. Details Page -->
+    <div id="details" class="page">
+        <div class="header" style="position: absolute; width:100%; background:transparent; box-shadow:none; top:0; z-index:100;">
+            <i class="ph-fill ph-arrow-circle-right header-icon" style="color:white; font-size:40px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));" onclick="history.back()"></i>
+            <div style="display:flex; gap:15px;">
+                <i class="ph-fill ph-warning-octagon header-icon" style="color:#EF4444; font-size:36px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));" onclick="openModal('reportModal')"></i>
+                <i class="ph-fill ph-share-network header-icon" style="color:white; font-size:36px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.6));" onclick="sharePost()"></i>
+            </div>
+        </div>
+        <div id="detailsContainer"></div>
+    </div>
+
+    <!-- 4. Escrow Chat Page -->
+    <div id="chat" class="page">
+        <div class="header">
+            <i class="ph ph-arrow-right header-icon" onclick="history.back()"></i>
+            <div class="chat-header-info" style="display:flex; align-items:center; gap:10px;">
+                <img src="" class="profile-pic" style="width:36px; height:36px;" id="chatSellerAvatar">
+                <div>
+                    <div style="font-weight:900; font-size:16px;" id="chatUserName">البائع</div>
+                    <div style="font-size:11px; color:var(--success); font-weight:800;"><i class="ph-fill ph-shield-check"></i> وساطة نشطة</div>
+                </div>
+            </div>
+            <i class="ph-fill ph-warning-circle header-icon" style="color:var(--danger);" onclick="openModal('reportModal')"></i>
+        </div>
+        
+        <div class="chat-container">
+            <div class="escrow-status-bar">
+                <div class="escrow-top-row">
+                    <div class="escrow-text"><i class="ph-fill ph-lock-key"></i> معلق ( <span id="chatPriceVal">0</span>$ )</div>
+                    <div class="escrow-timer"><i class="ph-fill ph-clock"></i> <span id="chatTimerText">23:59:59</span></div>
+                </div>
+                <div class="escrow-actions" id="escrowActionArea">
+                    <button class="btn-action" style="background:var(--danger);" onclick="disputeEscrow()"><i class="ph-fill ph-warning"></i> رفع نزاع</button>
+                    <button class="btn-action" style="background:var(--success);" onclick="askConfirmReceipt()"><i class="ph-fill ph-check-circle"></i> استلمت بنجاح</button>
+                </div>
+            </div>
+            <div class="chat-messages" id="chatMessages"></div>
+            <div class="chat-input-area" id="chatInputArea">
+                <div class="chat-input-box">
+                    <input type="text" placeholder="اكتب رسالتك..." id="chatInput">
+                    <label for="chatImageInput"><i class="ph-fill ph-image"></i></label>
+                    <input type="file" id="chatImageInput" style="display:none;" accept="image/*" onchange="sendChatImage(this)">
+                </div>
+                <button class="send-btn" onclick="sendChatMessage()"><i class="ph-fill ph-paper-plane-right"></i></button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Add Post -->
+    <div id="add" class="page">
+        <div class="header"><div class="brand">إضافة عرض</div></div>
+        <div class="form-container">
+            
+            <div class="form-group">
+                <label>نوع العرض</label>
+                <div class="radio-group">
+                    <div class="radio-btn active" id="btnSale" onclick="setPostType('sale')"><i class="ph-fill ph-currency-dollar"></i> بيع</div>
+                    <div class="radio-btn swap" id="btnSwap" onclick="setPostType('swap')"><i class="ph-fill ph-arrows-left-right"></i> تبديل</div>
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label>صور المنتج (إجباري صورتين)</label>
+                <div class="upload-area" onclick="document.getElementById('postImagesInput').click()"><i class="ph-fill ph-upload-simple"></i><br>اضغط للرفع</div>
+                <input type="file" id="postImagesInput" style="display:none;" accept="image/*" multiple onchange="handleImageSelection(this)">
+                <div class="image-preview-container" id="postImagesPreview"></div>
+            </div>
+            <div class="form-group"><label>القسم</label><select class="form-control" id="categorySelect" onchange="generateDynamicFields()"></select></div>
+            <div id="dynamicFieldsContainer"></div>
+            <div class="form-group"><label>عنوان العرض</label><input type="text" id="postTitle" class="form-control" placeholder="اكتب عنوان جذاب ومميز..."></div>
+            
+            <div class="form-group" id="priceGroup"><label>السعر ($)</label><input type="number" id="postPrice" class="form-control" placeholder="0"></div>
+            
+            <div class="form-group" id="whatsappGroup" style="display:none;">
+                <label style="color:var(--whatsapp);"><i class="ph-fill ph-whatsapp-logo"></i> رقم الواتساب للتبديل (إجباري)</label>
+                <input type="text" id="postWhatsapp" class="form-control" placeholder="مثال: 201000000000" dir="ltr">
+                <div style="font-size:12px; color:var(--text-gray); margin-top:5px;">يجب كتابة الرقم مع كود الدولة وبدون علامة + لكي يعمل الرابط.</div>
+            </div>
+
+            <div class="form-group"><label>التفاصيل والمواصفات</label><textarea id="postDesc" class="form-control" rows="3"></textarea></div>
+            <div class="form-group"><label style="color:var(--danger);">عيوب (إن وجدت)</label><textarea id="postDefects" class="form-control" rows="2"></textarea></div>
+            <button class="btn-buy" onclick="submitPost()">نشر للمراجعة <i class="ph-fill ph-paper-plane-tilt"></i></button>
+        </div>
+    </div>
+
+    <!-- 6. Profile & Wallet -->
+    <div id="profile" class="page">
+        <div class="header"><div class="brand">حسابي</div></div>
+        <div style="padding:30px; text-align:center; background:var(--white);">
+            <div style="position:relative; display:inline-block;">
+                <img src="" class="profile-pic" style="width:110px; height:110px; font-size:60px; margin:0 auto;" id="myProfileAvatar">
+                <input type="file" id="profilePicInput" style="display:none;" accept="image/*" onchange="updateProfilePic(this)">
+            </div>
+            <h2 style="margin-top:15px; font-weight:900; margin-bottom:5px;" id="myProfileName">محمد</h2>
+            <div style="color:var(--text-gray); font-weight:800; font-size:13px;" id="myProfileId"></div>
+            
+            <div class="profile-edit-controls">
+                <button class="btn-outline" onclick="openNameEditPrompt()"><i class="ph-fill ph-pencil-simple"></i> تعديل الاسم</button>
+                <button class="btn-outline" onclick="document.getElementById('profilePicInput').click()"><i class="ph-fill ph-camera"></i> الصورة</button>
+            </div>
+        </div>
+
+        <div class="verification-badge-banner">
+            <div style="font-size: 30px; color: #D97706;"><i class="ph-fill ph-seal-check"></i></div>
+            <div>
+                <div style="font-weight: 900; color: #92400E;">شارة التوثيق الرسمية</div>
+                <div style="font-size: 13px; color: #B45309; font-weight: 700;">استمر في المبيعات لتحصل على شارة "بائع موثوق" من الإدارة!</div>
+            </div>
+        </div>
+
+        <div class="wallet-card">
+            <div style="font-size:14px; opacity:0.9; margin-bottom:5px; font-weight:700;">رصيد المحفظة (USD)</div>
+            <div class="wallet-balance">$<span id="walletAmount">0.00</span></div>
+            <div class="wallet-actions">
+                <button class="btn-deposit" onclick="openModal('depositModal')"><i class="ph-fill ph-plus-circle"></i> إيداع رصيد</button>
+                <button class="btn-withdraw" onclick="openModal('withdrawModal')"><i class="ph-fill ph-hand-coins"></i> سحب أرباح</button>
+            </div>
+        </div>
+
+        <h3 style="padding:15px 20px; font-size:18px; font-weight:900;">منشوراتي المعروضة</h3>
+        <div class="posts-grid" id="profilePostsGrid"></div>
+        
+        <div style="padding: 20px;">
+            <button class="btn-logout" onclick="logoutApp()"><i class="ph-fill ph-sign-out"></i> تسجيل الخروج بحساب آخر</button>
+        </div>
+    </div>
+
+    <!-- 7. Mediators, Search, Notifications, Public Profile -->
+    <div id="mediators" class="page">
+        <div class="header"><i class="ph ph-arrow-right header-icon" onclick="history.back()"></i><div class="brand">الوسطاء المعتمدين</div><div style="width:24px;"></div></div>
+        <div style="padding: 20px;">
+            <p style="color:var(--text-gray); font-weight:700; font-size:14px; text-align:center; margin-bottom:20px;">
+                هذه القائمة تضم الوسطاء الخارجيين المضمونين من قبل الإدارة للوساطة الخارجية (خارج المنصة).
+            </p>
+            <div class="mediator-card">
+                <div class="mediator-info">
+                    <div class="mediator-avatar"><i class="ph-fill ph-shield-check"></i></div>
+                    <div>
+                        <div style="font-weight:900; font-size:16px;">وسيط معتمد</div>
+                        <div style="font-size:12px; color:var(--text-gray); font-weight:800;">01019614169</div>
+                    </div>
+                </div>
+                <a href="https://wa.me/201019614169" target="_blank" class="mediator-btn"><i class="ph-fill ph-whatsapp-logo"></i></a>
+            </div>
+            <div class="mediator-card">
+                <div class="mediator-info">
+                    <div class="mediator-avatar"><i class="ph-fill ph-shield-check"></i></div>
+                    <div>
+                        <div style="font-weight:900; font-size:16px;">وسيط معتمد</div>
+                        <div style="font-size:12px; color:var(--text-gray); font-weight:800;">01125808758</div>
+                    </div>
+                </div>
+                <a href="https://wa.me/201125808758" target="_blank" class="mediator-btn"><i class="ph-fill ph-whatsapp-logo"></i></a>
+            </div>
+        </div>
+    </div>
+
+    <div id="search" class="page">
+        <div class="header" style="gap:10px;"><i class="ph ph-arrow-right header-icon" onclick="history.back()"></i><input type="text" class="form-control" id="searchInput" placeholder="ابحث عن منتجات..." onkeyup="performSearch()"></div>
+        <div id="searchDefaultView">
+            <div style="padding: 20px 20px 10px; font-size: 16px; font-weight: 900; color: var(--text-gray);">اقتراحات شائعة</div>
+            <div class="search-list">
+                <div class="search-list-item" onclick="triggerSearch('حسابات مميزة')"><i class="ph ph-trend-up" style="color:var(--primary-blue);"></i> حسابات مميزة للبيع</div>
+                <div class="search-list-item" onclick="triggerSearch('قوالب احترافية')"><i class="ph ph-trend-up" style="color:var(--primary-blue);"></i> قوالب احترافية</div>
+            </div>
+        </div>
+        <div class="posts-grid" id="searchResults" style="display:none;"></div>
+    </div>
+    
+    <div id="notifications" class="page">
+        <div class="header"><div class="brand">الإشعارات</div></div>
+        <div id="notifContainer" style="background:var(--white); min-height:100vh;"></div>
+    </div>
+
+    <div id="public-profile" class="page">
+        <div class="header"><i class="ph ph-arrow-right header-icon" onclick="history.back()"></i><div class="brand">ملف البائع</div>
+            <i class="ph-fill ph-warning-octagon header-icon" style="color:var(--danger);" onclick="openModal('reportModal')" title="إبلاغ"></i>
+        </div>
+        <div style="padding:30px; text-align:center; background:var(--white);">
+            <img src="" class="profile-pic" style="width:90px; height:90px; font-size:50px; margin:0 auto;" id="publicProfileAvatar">
+            <h2 style="margin-top:15px; font-weight:900;" id="publicProfileTitle">اسم البائع</h2>
+        </div>
+        <h3 style="padding:15px 20px; font-size:18px; font-weight:900;">المنشورات</h3>
+        <div class="posts-grid" id="publicPostsGrid"></div>
+    </div>
+
+    <!-- Legal Pages المطولة -->
+    <div id="terms" class="page legal-page">
+        <div class="header"><i class="ph ph-arrow-right header-icon" onclick="history.back()"></i><div class="brand">شروط الاستخدام</div></div>
+        <h2>اتفاقية الاستخدام ونظام الوساطة</h2>
+        <p>مرحباً بك في مو-ديجيتال. يشكل استخدامك لهذا الموقع موافقة قانونية ملزمة على الشروط الآتية.</p>
+        <h3>1. آلية عمل الوساطة (الضمان)</h3>
+        <p>تعمل المنصة كطرف ثالث محايد لضمان حقوق البائع والمشتري. لا يتم تسليم المبلغ للبائع إلا بعد تأكيد الاستلام بنجاح.</p>
+        <p>لا يمكن للمشتري أو البائع إلغاء الوساطة بأنفسهم بمجرد بدئها لمنع عمليات النصب العكسي.</p>
+        <div class="highlight-rule"><i class="ph-fill ph-warning"></i> تنبيه هام: في حال الدفع وعدم استجابة البائع خلال المهلة، سيتم استرجاع الأموال لحساب المشتري فوراً.</div>
+        <h3>2. الشفافية والمصداقية</h3>
+        <p>إخفاء العيوب يعطي المشتري الحق في استرجاع أمواله فوراً وتجميد حساب البائع.</p>
+        <h3>3. التواصل الخارجي ممنوع</h3>
+        <p>يمنع تداول أرقام الهواتف داخل شات الوساطة المالي للحفاظ على الضمان.</p>
+    </div>
+    
+    <div id="privacy" class="page legal-page">
+        <div class="header"><i class="ph ph-arrow-right header-icon" onclick="history.back()"></i><div class="brand">سياسة الخصوصية</div></div>
+        <h2>سياسة حماية بياناتك</h2>
+        <p>نحن ندرك أهمية خصوصية بياناتك ونلتزم بحمايتها وفق أعلى معايير التشفير الممكنة.</p>
+        <h3>الاحتفاظ بسجل المحادثات</h3>
+        <p>يتم الاحتفاظ بمحادثات "غرفة الوساطة" كدليل قاطع لفض النزاعات بين الأطراف لضمان حق الجميع.</p>
+    </div>
+
+    <!-- --- Modals --- -->
+    <div class="modal-overlay" id="promptModal">
+        <div class="modal-box">
+            <div class="modal-header"><div class="modal-title" id="promptTitle">تعديل</div><i class="ph ph-x close-modal" onclick="closeModal('promptModal')"></i></div>
+            <input type="text" id="promptInput" class="form-control" style="margin-bottom:20px;">
+            <div class="modal-actions"><button class="btn-modal btn-cancel" onclick="closeModal('promptModal')">إلغاء</button><button class="btn-modal btn-confirm" id="promptConfirmBtn">حفظ</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="confirmModal">
+        <div class="modal-box">
+            <div class="modal-header"><div class="modal-title" style="color:var(--primary-blue);"><i class="ph-fill ph-question"></i> تأكيد</div><i class="ph ph-x close-modal" onclick="closeModal('confirmModal')"></i></div>
+            <p style="font-weight:700; font-size:16px; margin-bottom:20px; line-height:1.5;" id="confirmMessage"></p>
+            <div class="modal-actions"><button class="btn-modal btn-cancel" onclick="closeModal('confirmModal')">تراجع</button><button class="btn-modal btn-confirm" id="confirmYesBtn">تأكيد</button></div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="depositModal">
+        <div class="modal-box">
+            <div class="modal-header"><div class="modal-title">إيداع رصيد</div><i class="ph ph-x close-modal" onclick="closeModal('depositModal')"></i></div>
+            <div style="text-align:center; margin-bottom:20px;">
+                <i class="ph-fill ph-shield-check" style="font-size:60px; color:var(--primary-blue);"></i>
+                <p style="font-weight:700; margin-top:10px;">لضمان الأمان وسرعة التنفيذ، جميع عمليات الإيداع (فودافون كاش، بنوك، عملات رقمية) تتم حالياً عبر الوكلاء المعتمدين فقط.</p>
+            </div>
+            <button class="btn-buy" style="background:var(--whatsapp); color:white; box-shadow:none;" onclick="window.open('https://wa.me/201019614169', '_blank')"><i class="ph-fill ph-whatsapp-logo"></i> تواصل مع الوكيل للإيداع</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="withdrawModal">
+        <div class="modal-box">
+            <div class="modal-header"><div class="modal-title">سحب الأرباح</div><i class="ph ph-x close-modal" onclick="closeModal('withdrawModal')"></i></div>
+            <div style="text-align:center; margin-bottom:20px;">
+                <i class="ph-fill ph-hand-coins" style="font-size:60px; color:var(--primary-blue);"></i>
+                <p style="font-weight:700; margin-top:10px;">سحب الأرباح يتم عبر الوكلاء المعتمدين لتوفير طرق دفع تناسبك (فودافون كاش، تحويل بنكي، إلخ) بأقل رسوم ممكنة.</p>
+            </div>
+            <button class="btn-buy" style="background:var(--whatsapp); color:white; box-shadow:none;" onclick="window.open('https://wa.me/201019614169', '_blank')"><i class="ph-fill ph-whatsapp-logo"></i> تواصل مع الوكيل للسحب</button>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal-box">
+            <div class="modal-header"><div class="modal-title" style="color:var(--danger);"><i class="ph-fill ph-warning"></i> إبلاغ</div><i class="ph ph-x close-modal" onclick="closeModal('reportModal')"></i></div>
+            <div class="form-group"><label>سبب الإبلاغ</label><textarea class="form-control" rows="4" placeholder="اكتب السبب ليتم مراجعته من الإدارة..." id="reportText"></textarea></div>
+            <button class="btn-buy" style="background:var(--danger);" onclick="submitReport()">إرسال للإدارة</button>
+        </div>
+    </div>
+
+    <!-- Firebase Connection Logic -->
+    <script>
+        // ==========================================
+        // 1. Firebase Initialization
+        // ==========================================
+        const firebaseConfig = {
+            apiKey: "AIzaSyBhKwb20dy8PBK8gsS3p3xyaqumVG0OdHk",
+            authDomain: "morning-debt-ledger.firebaseapp.com",
+            databaseURL: "https://morning-debt-ledger-default-rtdb.firebaseio.com",
+            projectId: "morning-debt-ledger",
+            storageBucket: "morning-debt-ledger.firebasestorage.app",
+            messagingSenderId: "416740529375",
+            appId: "1:416740529375:web:3300f20102e0f1d944456a",
+            measurementId: "G-JBQNPCSBGG"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        const auth = firebase.auth();
+        const storage = firebase.storage();
+
+        // ==========================================
+        // 2. Data Models & Constants
+        // ==========================================
+        const categories = [
+            { id: 'all', name: 'الكل', icon: 'ph-squares-four' },
+            { id: 'freefire', name: 'فري فاير', icon: 'ph-crosshair' },
+            { id: 'pubg', name: 'ببجي', icon: 'ph-parachute' },
+            { id: 'pes', name: 'بيس', icon: 'ph-soccer-ball' },
+            { id: 'tiktok', name: 'تيك توك', icon: 'ph-tiktok-logo' },
+            { id: 'youtube', name: 'يوتيوب', icon: 'ph-youtube-logo' },
+            { id: 'facebook', name: 'فيسبوك', icon: 'ph-facebook-logo' },
+            { id: 'instagram', name: 'انستقرام', icon: 'ph-instagram-logo' },
+            { id: 'website', name: 'مواقع', icon: 'ph-globe' },
+            { id: 'blogger', name: 'قوالب', icon: 'ph-browser' },
+            { id: 'domain', name: 'دومينات', icon: 'ph-link' },
+            { id: 'other', name: 'أخرى', icon: 'ph-dots-three-circle' }
+        ];
+
+        let currentUser = null; 
+        let posts = [];
+        let activeEscrows = {}; 
+        let notifications = [];
+        let isLoggedIn = false;
+        
+        let currentPostFiles = []; 
+        let currentPostPreviews = []; 
+        let currentEscrowId = null; 
+        let currentOfferType = 'sale'; 
+
+        // ==========================================
+        // 3. UI Core (Toasts & Modals)
+        // ==========================================
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toastContainer');
+            const toast = document.createElement('div'); toast.className = `toast ${type}`;
+            let icon = type === 'error' ? 'ph-warning-circle' : type === 'info' ? 'ph-info' : 'ph-check-circle';
+            toast.innerHTML = `<i class="ph-fill ${icon}" style="font-size:24px;"></i> <span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => toast.classList.add('show'), 10);
+            setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 400); }, 3000);
+        }
+
+        function openModal(id) { document.getElementById(id).classList.add('active'); }
+        function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+        function openCustomPrompt(title, defaultValue, onSave) {
+            document.getElementById('promptTitle').innerText = title; document.getElementById('promptInput').value = defaultValue; openModal('promptModal');
+            document.getElementById('promptConfirmBtn').onclick = () => { const val = document.getElementById('promptInput').value.trim(); if(val) { onSave(val); closeModal('promptModal'); } else showToast("الحقل فارغ", "error"); };
+        }
+
+        function openCustomConfirm(message, onConfirm) {
+            document.getElementById('confirmMessage').innerText = message; openModal('confirmModal');
+            document.getElementById('confirmYesBtn').onclick = () => { onConfirm(); closeModal('confirmModal'); };
+        }
+
+        // ==========================================
+        // 4. Firebase Auth & Routing
+        // ==========================================
+        auth.onAuthStateChanged(async (user) => {
+            if (user) {
+                isLoggedIn = true;
+                const userDoc = await db.collection('users').doc(user.uid).get();
+                if (!userDoc.exists) {
+                    currentUser = { id: user.uid, name: user.displayName || "محمد", avatar: user.photoURL, balance: 0.00 };
+                    await db.collection('users').doc(user.uid).set(currentUser);
+                } else {
+                    currentUser = userDoc.data();
+                }
+                initRealtimeListeners();
+                updateProfileUI();
+                if(window.location.hash === '#login' || window.location.hash === '') window.location.hash = '#home';
+                handleRouting();
+            } else {
+                isLoggedIn = false; currentUser = null;
+                window.location.hash = '#login';
+                handleRouting();
+            }
+        });
+
+        function login() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider).catch(err => showToast(err.message, 'error'));
+        }
+
+        function logoutApp() {
+            openCustomConfirm("هل أنت متأكد من تسجيل الخروج؟", () => {
+                auth.signOut().then(() => showToast("تم تسجيل الخروج", "info"));
+            });
+        }
+
+        function handleRouting() {
+            let hash = window.location.hash.substring(1);
+            if (!isLoggedIn && !['login', 'terms', 'privacy'].includes(hash)) hash = 'login';
+            if (isLoggedIn && (hash === '' || hash === 'login')) hash = 'home';
+
+            document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+            if(document.getElementById(hash)) document.getElementById(hash).classList.add('active'); else document.getElementById('home').classList.add('active');
+
+            document.getElementById('mainNavbar').style.display = ['login', 'details', 'chat', 'search', 'terms', 'privacy', 'public-profile', 'mediators'].includes(hash) ? 'none' : 'flex';
+            document.querySelectorAll('.nav-item').forEach(i => { i.classList.remove('active'); if (i.getAttribute('data-target') === hash) i.classList.add('active'); });
+            window.scrollTo(0, 0);
+
+            if (hash === 'home') renderPosts(posts.filter(p=>p.status==='approved'), 'homePostsGrid');
+            if (hash === 'profile') renderPosts(posts.filter(p=>p.sellerId===currentUser.id && p.status!=='sold'), 'profilePostsGrid');
+            
+            // Smart Notifications
+            if (hash === 'notifications' && currentUser) {
+                // Mark all as read locally and in DB
+                notifications.forEach(n => {
+                    if(!n.read) { n.read = true; db.collection('notifications').doc(n.id).update({read: true}); }
+                });
+                updateBadge(); renderNotifications();
+            }
+        }
+
+        // ==========================================
+        // 5. Realtime DB Listeners
+        // ==========================================
+        function initRealtimeListeners() {
+            populateCategories();
+            
+            // Listen to Posts
+            db.collection('posts').onSnapshot(snapshot => {
+                posts = [];
+                snapshot.forEach(doc => posts.push({ id: doc.id, ...doc.data() }));
+                if(window.location.hash === '#home' || window.location.hash === '') filterCategory(document.querySelector('.category-chip.active')?.innerText.trim() === 'الكل' ? 'all' : 'all', document.querySelector('.category-chip.active'));
+                if(window.location.hash === '#profile') renderPosts(posts.filter(p=>p.sellerId===currentUser.id && p.status!=='sold'), 'profilePostsGrid');
+            });
+
+            // Listen to Escrows
+            db.collection('escrows').where('participants', 'array-contains', currentUser.id).onSnapshot(snapshot => {
+                snapshot.forEach(doc => {
+                    activeEscrows[doc.id] = { id: doc.id, ...doc.data() };
+                });
+                if(window.location.hash === '#chat' && currentEscrowId) openChatRoom(currentEscrowId); // refresh open chat
+            });
+
+            // Listen to Notifications
+            db.collection('notifications').where('userId', '==', currentUser.id).orderBy('createdAt', 'desc').onSnapshot(snapshot => {
+                notifications = [];
+                snapshot.forEach(doc => notifications.push({ id: doc.id, ...doc.data() }));
+                updateBadge();
+                if(window.location.hash === '#notifications') renderNotifications();
+            });
+
+            // Listen to User Profile changes (Balance)
+            db.collection('users').doc(currentUser.id).onSnapshot(doc => {
+                if(doc.exists) { currentUser = doc.data(); updateProfileUI(); }
+            });
+        }
+
+        // ==========================================
+        // 6. Categories & Posts Rendering
+        // ==========================================
+        function populateCategories() {
+            document.getElementById('categoriesContainer').innerHTML = categories.map(cat => `<div class="category-chip ${cat.id === 'all' ? 'active' : ''}" onclick="filterCategory('${cat.id}', this)"><i class="ph-fill ${cat.icon}"></i> ${cat.name}</div>`).join('');
+            document.getElementById('categorySelect').innerHTML = '<option value="">-- اختر التصنيف --</option>' + categories.filter(c=>c.id!=='all').map(cat => `<option value="${cat.id}">${cat.name}</option>`).join('');
+        }
+        function filterCategory(catId, element) { 
+            if(element) { document.querySelectorAll('.category-chip').forEach(c => c.classList.remove('active')); element.classList.add('active'); }
+            renderPosts(posts.filter(p => p.status === 'approved' && (catId === 'all' || p.category === catId)), 'homePostsGrid'); 
+        }
+        function renderPosts(dataArray, containerId) {
+            const container = document.getElementById(containerId);
+            if (dataArray.length === 0) { container.innerHTML = '<p style="text-align:center; width:100%; padding:20px; font-weight:800; color:var(--text-gray);">لا يوجد نتائج.</p>'; return; }
+            container.innerHTML = dataArray.map(post => {
+                let imgHtml = post.images && post.images.length > 0 ? `<img src="${post.images[0]}" class="post-image">` : `<div class="post-image"><i class="ph-fill ${post.icon}"></i></div>`;
+                let priceOrSwap = post.type === 'swap' ? `<div class="swap-badge"><i class="ph-fill ph-arrows-left-right"></i> تبديل</div>` : `<div class="post-price">${post.price}$</div>`;
+                return `<div class="post-card" onclick="openDetails('${post.id}')">${post.type === 'swap' ? priceOrSwap : ''}${imgHtml}<div class="post-content"><div class="post-title">${post.title}</div>${post.type === 'sale' ? priceOrSwap : ''}</div></div>`;
+            }).join('');
+        }
+
+        // ==========================================
+        // 7. Details
+        // ==========================================
+        function openDetails(id) {
+            const post = posts.find(p => p.id === id); if (!post) return;
+            let imagesHtml = post.images && post.images.length > 0 ? post.images.map(src => `<img src="${src}">`).join('') + (post.images.length > 1 ? `<div class="gallery-hint">اسحب لرؤية المزيد <i class="ph-fill ph-arrows-left-right"></i></div>` : '') : `<div class="placeholder-img"><i class="ph-fill ${post.icon}"></i></div>`;
+            const specsHtml = Object.keys(post.specs).map(k => `<li><span>${k}</span> ${post.specs[k]}</li>`).join('');
+            let defectsHtml = post.defects ? `<div class="defects-box"><h4><i class="ph-fill ph-warning"></i> تنويه (عيوب):</h4><p style="margin:0; font-size:14px; font-weight:800;">${post.defects}</p></div>` : '';
+            let sellerAvatarHtml = post.sellerAvatar ? `<img src="${post.sellerAvatar}" class="profile-pic">` : `<div class="profile-pic"><i class="ph-fill ph-user"></i></div>`;
+
+            let actionButton = ''; let priceDisplay = '';
+            
+            if(post.sellerId === currentUser.id) {
+                priceDisplay = post.type === 'swap' ? `<div style="color:var(--whatsapp); font-weight:900; font-size:22px; margin-bottom:20px;"><i class="ph-fill ph-arrows-left-right"></i> عرض تبديل</div>` : `<div class="details-price">${post.price}$</div>`;
+                actionButton = `<button class="btn-buy" style="background:var(--danger);" onclick="deletePost('${post.id}')"><i class="ph-fill ph-trash"></i> حذف عرضي</button>`;
+            } else if (post.type === 'swap') {
+                priceDisplay = `<div style="color:var(--whatsapp); font-weight:900; font-size:22px; margin-bottom:20px; display:flex; align-items:center; gap:5px;"><i class="ph-fill ph-arrows-left-right"></i> عرض للتبديل</div>`;
+                actionButton = `<a href="https://wa.me/${post.whatsapp}" target="_blank" class="btn-buy btn-whatsapp"><i class="ph-fill ph-whatsapp-logo"></i> تواصل للتبديل عبر واتساب</a>`;
+            } else {
+                priceDisplay = `<div class="details-price">${post.price}$</div>`;
+                
+                let existingEscrowId = null;
+                for(let key in activeEscrows) {
+                    if(activeEscrows[key].postId === post.id && activeEscrows[key].status !== 'sold' && activeEscrows[key].participants.includes(currentUser.id)) { existingEscrowId = key; break; }
+                }
+
+                if (existingEscrowId) {
+                    actionButton = `<button class="btn-buy" style="background:var(--warning);" onclick="openChatRoom('${existingEscrowId}')"><i class="ph-fill ph-chats"></i> متابعة الوساطة النشطة</button>`;
+                } else if(post.status === 'pending') {
+                    actionButton = `<button class="btn-buy" style="background:var(--bg-gray); color:var(--text-gray); cursor:not-allowed;">قيد المراجعة</button>`;
+                } else if(post.status === 'sold') {
+                    actionButton = `<button class="btn-buy" style="background:var(--success); cursor:not-allowed;"><i class="ph-fill ph-check-circle"></i> تم بيع المنتج</button>`;
+                } else {
+                    actionButton = `<button class="btn-buy" onclick="initiatePurchase('${post.id}', '${post.sellerId}', '${post.seller}', ${post.price}, '${post.sellerAvatar||''}')"><i class="ph-fill ph-shield-check"></i> طلب شراء بضمان المنصة</button>`;
+                }
+            }
+
+            document.getElementById('detailsContainer').innerHTML = `
+                <div class="image-gallery">${imagesHtml}</div>
+                <div class="details-body">
+                    <div class="details-title">${post.title}</div>${priceDisplay}
+                    <div class="details-seller" onclick="openPublicProfile('${post.sellerId}')">
+                        <div style="display:flex; align-items:center; gap:12px;">${sellerAvatarHtml}<div><div style="font-size:12px; color:var(--text-gray); font-weight:800;">الناشر</div><div style="font-weight:900;">${post.seller}</div></div></div><i class="ph-fill ph-caret-left" style="color:var(--text-gray);"></i>
+                    </div>
+                    ${post.specs && Object.keys(post.specs).length > 0 ? `<ul class="specs-list">${specsHtml}</ul>` : ''}
+                    ${defectsHtml}
+                    <h4 style="margin-bottom:10px; font-weight:900;">الوصف:</h4><p style="color:var(--text-gray); font-size:15px; line-height:1.6; margin-bottom:20px; font-weight:700;">${post.desc || 'لا يوجد.'}</p>
+                    ${actionButton}
+                </div>`;
+            window.location.hash = '#details';
+        }
+
+        async function deletePost(id) {
+            openCustomConfirm("هل أنت متأكد من حذف هذا العرض نهائياً من السوق؟", async () => {
+                await db.collection('posts').doc(id).delete();
+                showToast("تم حذف العرض بنجاح", "success");
+                history.back(); 
+            });
+        }
+
+        // ==========================================
+        // 8. Escrow Chat System (Firebase)
+        // ==========================================
+        async function initiatePurchase(postId, sellerId, sellerName, price, sellerAvatar) {
+            // Prevent double buying
+            for(let key in activeEscrows) {
+                if(activeEscrows[key].postId === postId && activeEscrows[key].status !== 'sold' && activeEscrows[key].participants.includes(currentUser.id)) {
+                    showToast("لديك وساطة نشطة بالفعل", "info"); openChatRoom(key); return;
+                }
+            }
+
+            if(currentUser.balance < price) return showToast("رصيدك غير كافٍ. يرجى الشحن.", "error"), window.location.hash = '#profile';
+            
+            openCustomConfirm(`تنبيه: سيتم تجميد ${price}$ من رصيدك. لا يمكن التراجع إلا من خلال الإدارة. هل توافق على بدء الوساطة؟`, async () => {
+                // Update Balance
+                const newBalance = currentUser.balance - price;
+                await db.collection('users').doc(currentUser.id).update({ balance: newBalance });
+                
+                // Create Escrow Room
+                const newEscrow = {
+                    postId, buyerId: currentUser.id, sellerId, sellerName, buyerName: currentUser.name, price, status: 'active',
+                    participants: [currentUser.id, sellerId],
+                    messages: [{type: 'system', sender: 'system', content: `تنبيه من المنصة: تم خصم ${price}$ وتجميدها. يرجى من البائع إرسال البيانات. (للحماية لا تحول أموال خارج هذا الشات)`}],
+                    createdAt: Date.now()
+                };
+                const docRef = await db.collection('escrows').add(newEscrow);
+                
+                // Notify Seller
+                await db.collection('notifications').add({ userId: sellerId, title: 'طلب شراء جديد', body: `قام ${currentUser.name} بدفع ${price}$ وبدء وساطة لشراء منتجك.`, type: 'info', read: false, escrowId: docRef.id, createdAt: Date.now() });
+                
+                showToast("تم بدء الوساطة", "success"); openChatRoom(docRef.id);
+            });
+        }
+
+        function openChatRoom(escrowId) {
+            const session = activeEscrows[escrowId]; if(!session) return;
+            currentEscrowId = escrowId;
+
+            // Determine if current user is buyer or seller
+            const isBuyer = session.buyerId === currentUser.id;
+            const otherUserName = isBuyer ? session.sellerName : session.buyerName;
+            
+            document.getElementById('chatUserName').innerText = otherUserName;
+            document.getElementById('chatPriceVal').innerText = session.price;
+            document.getElementById('chatSellerAvatar').innerHTML = '<i class="ph-fill ph-user"></i>'; // simplified for speed
+            
+            const actionArea = document.getElementById('escrowActionArea');
+            const inputArea = document.getElementById('chatInputArea');
+            
+            if(session.status === 'active') {
+                if(isBuyer) actionArea.innerHTML = `<button class="btn-action" style="background:var(--danger);" onclick="disputeEscrow()"><i class="ph-fill ph-warning"></i> رفع نزاع</button><button class="btn-action" style="background:var(--success);" onclick="askConfirmReceipt()"><i class="ph-fill ph-check-circle"></i> استلمت بنجاح</button>`;
+                else actionArea.innerHTML = `<span style="color:var(--warning); font-weight:800; width:100%; text-align:center;"><i class="ph-fill ph-clock"></i> في انتظار تأكيد المشتري</span>`;
+                inputArea.style.display = 'flex';
+            } else if (session.status === 'dispute') {
+                actionArea.innerHTML = `<span style="color:var(--danger); font-weight:800; width:100%; text-align:center;"><i class="ph-fill ph-warning"></i> قيد مراجعة الإدارة</span>`;
+                inputArea.style.display = 'none';
+            } else {
+                actionArea.innerHTML = `<span style="color:var(--success); font-weight:800; width:100%; text-align:center;"><i class="ph-fill ph-check-circle"></i> الوساطة مكتملة</span>`;
+                inputArea.style.display = 'none';
+            }
+
+            const chatBox = document.getElementById('chatMessages'); chatBox.innerHTML = '';
+            session.messages.forEach(msg => {
+                if(msg.type === 'system') chatBox.innerHTML += `<div class="msg-system"><i class="ph-fill ph-shield-check"></i> <b>${msg.content}</b></div>`;
+                else {
+                    const isMine = msg.sender === currentUser.id;
+                    const wrapper = document.createElement('div'); wrapper.className = `msg-wrapper ${isMine ? 'mine' : 'theirs'}`;
+                    const avatarHtml = `<div class="chat-avatar"><i class="ph-fill ph-user"></i></div>`;
+                    let msgHtml = msg.type === 'image' ? `<img src="${msg.content}">` : msg.content;
+                    wrapper.innerHTML = `${avatarHtml}<div class="msg-bubble">${msgHtml}</div>`;
+                    chatBox.appendChild(wrapper);
+                }
+            });
+            chatBox.scrollTop = chatBox.scrollHeight;
+            window.location.hash = '#chat';
+        }
+
+        async function sendChatMessage() {
+            const input = document.getElementById('chatInput'); if(!input.value.trim()) return; const content = input.value; input.value = '';
+            const newMsg = { content, type: 'text', sender: currentUser.id };
+            await db.collection('escrows').doc(currentEscrowId).update({ messages: firebase.firestore.FieldValue.arrayUnion(newMsg) });
+        }
+
+        async function sendChatImage(input) {
+            if (input.files && input.files[0]) {
+                showToast("جاري الإرسال...", "info");
+                const file = input.files[0];
+                const ref = storage.ref().child('chats/' + Date.now() + '_' + file.name);
+                await ref.put(file);
+                const url = await ref.getDownloadURL();
+                const newMsg = { content: url, type: 'image', sender: currentUser.id };
+                await db.collection('escrows').doc(currentEscrowId).update({ messages: firebase.firestore.FieldValue.arrayUnion(newMsg) });
+                input.value = ''; 
+            }
+        }
+
+        function askConfirmReceipt() {
+            openCustomConfirm("هل قمت باستلام المنتج وتغيير بياناته؟ سيتم تحويل الفلوس للبائع ولن تستطيع التراجع.", async () => {
+                const session = activeEscrows[currentEscrowId];
+                await db.collection('escrows').doc(currentEscrowId).update({
+                    status: 'sold',
+                    messages: firebase.firestore.FieldValue.arrayUnion({ content: "اكتملت المعاملة! تم تحرير المبلغ للبائع وانتهت الوساطة بنجاح.", type: 'system', sender: 'system' })
+                });
+                // Add money to seller
+                const sellerDoc = await db.collection('users').doc(session.sellerId).get();
+                if(sellerDoc.exists) await db.collection('users').doc(session.sellerId).update({ balance: sellerDoc.data().balance + session.price });
+                // Mark post as sold
+                await db.collection('posts').doc(session.postId).update({ status: 'sold' });
+                // Notify seller
+                await db.collection('notifications').add({ userId: session.sellerId, title: 'اكتملت المعاملة!', body: `المشتري أكد الاستلام، وتمت إضافة ${session.price}$ لمحفظتك.`, type: 'success', read: false, createdAt: Date.now() });
+
+                showToast("مبارك! اكتملت العملية", "success");
+            });
+        }
+
+        function disputeEscrow() {
+            openCustomConfirm("هل تواجه مشكلة؟ سيتم تجميد الشات لتدخل الإدارة.", async () => {
+                await db.collection('escrows').doc(currentEscrowId).update({
+                    status: 'dispute',
+                    messages: firebase.firestore.FieldValue.arrayUnion({ content: "تم تجميد الغرفة. الإدارة تراجع الشات الآن.", type: 'system', sender: 'system' })
+                });
+                showToast("تم رفع النزاع", "success");
+            });
+        }
+
+        // ==========================================
+        // 9. Add Post & Uploads
+        // ==========================================
+        function setPostType(type) {
+            currentOfferType = type;
+            document.querySelectorAll('.radio-btn').forEach(btn => btn.classList.remove('active', 'swap-active'));
+            if(type === 'sale') { document.getElementById('btnSale').classList.add('active'); document.getElementById('priceGroup').style.display = 'block'; document.getElementById('whatsappGroup').style.display = 'none'; } 
+            else { document.getElementById('btnSwap').classList.add('active', 'swap'); document.getElementById('priceGroup').style.display = 'none'; document.getElementById('whatsappGroup').style.display = 'block'; }
+        }
+
+        function handleImageSelection(input) { 
+            if (input.files) { 
+                Array.from(input.files).forEach(f => { currentPostPreviews.push(URL.createObjectURL(f)); currentPostFiles.push(f); }); 
+                renderImagePreviews(); 
+            } input.value = ''; 
+        }
+        function removeImage(index) { currentPostPreviews.splice(index, 1); currentPostFiles.splice(index, 1); renderImagePreviews(); }
+        function renderImagePreviews() {
+            const preview = document.getElementById('postImagesPreview');
+            if(currentPostPreviews.length === 0) { preview.innerHTML = ''; return; }
+            preview.innerHTML = currentPostPreviews.map((src, i) => `<div class="img-preview-box"><img src="${src}"><div class="remove-img" onclick="removeImage(${i})"><i class="ph ph-x"></i></div></div>`).join('');
+        }
+        function generateDynamicFields() { document.getElementById('dynamicFieldsContainer').innerHTML = `<div class="form-group"><label>معلومة مميزة بالمنتج</label><input type="text" id="dyn_1" class="form-control" placeholder="(اختياري)..."></div>`; }
+        
+        async function submitPost() {
+            const title = document.getElementById('postTitle').value; const desc = document.getElementById('postDesc').value; const defects = document.getElementById('postDefects').value; const cat = document.getElementById('categorySelect').value;
+            if(currentPostFiles.length < 2) return showToast("ارفع صورتين على الأقل", "error");
+            if(!title || !cat) return showToast("أكمل البيانات الأساسية", "error");
+
+            let price = 0; let whatsapp = '';
+            if(currentOfferType === 'sale') { price = Number(document.getElementById('postPrice').value); if(!price) return showToast("أدخل السعر", "error"); } 
+            else { whatsapp = document.getElementById('postWhatsapp').value.trim(); if(!/^[0-9]{10,15}$/.test(whatsapp)) return showToast("أدخل رقم واتساب صحيح", "error"); }
+
+            showToast("جاري الرفع...", "info");
+            let imageUrls = [];
+            for(let file of currentPostFiles) {
+                const ref = storage.ref().child('posts/' + Date.now() + '_' + file.name);
+                await ref.put(file); imageUrls.push(await ref.getDownloadURL());
+            }
+
+            let specs = {}; const dynInput = document.getElementById('dyn_1'); if(dynInput && dynInput.value) specs["إضافي"] = dynInput.value;
+            const newPost = { title, type: currentOfferType, price, whatsapp, desc, defects, category: cat, icon: categories.find(c=>c.id===cat).icon, images: imageUrls, status: 'approved', seller: currentUser.name, sellerId: currentUser.id, sellerAvatar: currentUser.avatar, specs, createdAt: Date.now() };
+            
+            await db.collection('posts').add(newPost);
+            showToast("تم نشر العرض بنجاح", "success");
+            
+            document.getElementById('postTitle').value=''; document.getElementById('postPrice').value=''; document.getElementById('postWhatsapp').value=''; document.getElementById('postDesc').value=''; document.getElementById('postDefects').value='';
+            currentPostFiles=[]; currentPostPreviews=[]; renderImagePreviews(); window.location.hash='#home';
+        }
+
+        // ==========================================
+        // 10. Profile Editing
+        // ==========================================
+        async function updateProfilePic(input) { 
+            if(input.files && input.files[0]) { 
+                showToast("جاري رفع الصورة...", "info");
+                const ref = storage.ref().child('avatars/' + currentUser.id); await ref.put(input.files[0]); const url = await ref.getDownloadURL();
+                await db.collection('users').doc(currentUser.id).update({avatar: url});
+                showToast("تم التحديث", "success"); 
+            } 
+        }
+        function updateProfileUI() {
+            document.getElementById('myProfileName').innerText = currentUser.name; document.getElementById('myProfileId').innerText = "ID: " + currentUser.id; document.getElementById('walletAmount').innerText = currentUser.balance.toFixed(2);
+            const avatarEl = document.getElementById('myProfileAvatar');
+            if(currentUser.avatar) { avatarEl.src = currentUser.avatar; avatarEl.innerHTML = ''; } else { avatarEl.src = ''; avatarEl.innerHTML = '<i class="ph-fill ph-user"></i>'; }
+        }
+        function openNameEditPrompt() { openCustomPrompt("تعديل اسمك", currentUser.name, async (newName) => { await db.collection('users').doc(currentUser.id).update({name: newName}); showToast("تم تحديث الاسم", "success"); }); }
+        
+        async function openPublicProfile(sellerId) {
+            const userDoc = await db.collection('users').doc(sellerId).get();
+            if(!userDoc.exists) return;
+            const sellerData = userDoc.data();
+            document.getElementById('publicProfileTitle').innerText = sellerData.name;
+            const avatarEl = document.getElementById('publicProfileAvatar');
+            if(sellerData.avatar) { avatarEl.src = sellerData.avatar; avatarEl.innerHTML = ''; } else { avatarEl.src = ''; avatarEl.innerHTML = '<i class="ph-fill ph-user"></i>'; }
+            renderPosts(posts.filter(p => p.sellerId === sellerId && p.status === 'approved'), 'publicPostsGrid'); window.location.hash = '#public-profile';
+        }
+
+        // Search & Utils
+        function triggerSearch(term) { document.getElementById('searchInput').value = term; performSearch(); }
+        function performSearch() {
+            const q = document.getElementById('searchInput').value.toLowerCase().trim();
+            if(q === "") { document.getElementById('searchDefaultView').style.display = 'block'; document.getElementById('searchResults').style.display = 'none'; } 
+            else { document.getElementById('searchDefaultView').style.display = 'none'; document.getElementById('searchResults').style.display = 'grid'; renderPosts(posts.filter(p => p.status === 'approved' && p.title.toLowerCase().includes(q)), 'searchResults'); }
+        }
+        
+        function submitReport() { const txt = document.getElementById('reportText').value; if(!txt) return showToast("أكمل التفاصيل", "error"); db.collection('reports').add({text: txt, by: currentUser.id, at: Date.now()}); showToast("تم الإرسال للإدارة.", "success"); closeModal('reportModal'); document.getElementById('reportText').value = ''; }
+        function updateBadge() { const count = notifications.filter(n => !n.read).length; const b = document.getElementById('notifBadge'); b.style.display = count > 0 ? 'block' : 'none'; b.innerText = count; }
+        
+        function handleNotifClick(index, postId, escrowId) {
+            if(escrowId) openChatRoom(escrowId); else if(postId) openDetails(postId);
+        }
+        
+        function renderNotifications() {
+            const container = document.getElementById('notifContainer');
+            if (notifications.length === 0) { container.innerHTML = '<p style="padding:20px; text-align:center; font-weight:800;">لا توجد إشعارات.</p>'; return; }
+            container.innerHTML = notifications.map((n, i) => {
+                let color = n.type==='approved'||n.type==='success' ? 'var(--success)' : n.type==='pending' ? 'var(--warning)' : 'var(--primary-blue)';
+                let icon = n.type==='approved'||n.type==='success' ? 'ph-check' : n.type==='pending' ? 'ph-clock' : 'ph-info';
+                return `<div class="notif-item" style="background:${n.read?'var(--white)':'var(--light-blue)'}" onclick="handleNotifClick(${i}, '${n.postId || ''}', '${n.escrowId || ''}')"><div class="notif-icon" style="background:${color}"><i class="ph-fill ${icon}"></i></div><div><div style="font-weight:900;">${n.title}</div><div style="font-size:13px; color:var(--text-gray); font-weight:700;">${n.body}</div></div></div>`;
+            }).join('');
+        }
+        function sharePost() { if (navigator.share) navigator.share({ title: 'مو-ديجيتال', url: window.location.href }); else showToast("تم نسخ الرابط!", "info"); }
+
+        window.addEventListener('hashchange', handleRouting);
+        window.addEventListener('DOMContentLoaded', initApp);
+    </script>
+</body>
+</html>
